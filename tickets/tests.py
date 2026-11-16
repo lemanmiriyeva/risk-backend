@@ -270,6 +270,29 @@ class TicketFlowTests(APITestCase):
         # başqa şöbənin müraciətini görmür
         self.assertEqual(self.api(self.stranger).get(BASE).data['count'], 0)
 
+    def test_module_admin_selectable_by_org_admin(self):
+        org_admin = make_user('orgadmin', self.org, self.sales, is_org_admin=True)
+        tm = Module.objects.get(code='tickets')
+        self.assertTrue(tm.permitted_organizations.filter(id=self.org.id).exists())
+        # yeni yaranan qurum da avtomatik bağlanır
+        new_org = Organization.objects.create(title='Qurum C')
+        self.assertTrue(tm.permitted_organizations.filter(id=new_org.id).exists())
+        # qurum admini modul icazələri siyahısında Müraciətləri görür və modul admini təyin edə bilir
+        c = self.api(org_admin)
+        mods = c.get('/api/organization/module-access/').data['modules']
+        self.assertIn('Müraciətlər', [m['title'] for m in mods])
+        r = c.post('/api/organization/module-access/',
+                   {'target': 'module_admin', 'id': tm.id, 'user_id': self.stranger.id, 'grant': True}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertTrue(services.is_ticket_admin(self.stranger))
+        # adi istifadəçi isə hələ də admin deyil və başqa müraciətləri görmür
+        self.assertFalse(services.is_ticket_admin(self.requester))
+        self.create()
+        self.assertEqual(self.api(self.requester).get(BASE).data['count'], 1)
+        self.assertEqual(self.api(self.stranger).get(BASE).data['count'], 1)   # admin hamısını görür
+        self.assertFalse(self.api(self.requester).get(BASE + 'meta/').data['is_admin'])
+        self.assertTrue(self.api(self.stranger).get(BASE + 'meta/').data['is_admin'])
+
     def test_attachments(self):
         tid = self.create()['id']
         ok = SimpleUploadedFile('screen.png', b'\x89PNG....', content_type='image/png')

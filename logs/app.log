@@ -3081,3 +3081,68 @@ INFO 2026-11-12 10:30:17,871 views UserView.get - laman.bashirova öz məlumatı
 INFO 2026-11-12 10:30:17,915 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
 INFO 2026-11-12 10:30:17,931 views UserView.get - laman.bashirova öz məlumatını sorğuladı
 INFO 2026-11-12 10:30:18,049 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:36:08,607 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:36:24,687 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:36:24,727 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:36:24,751 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:36:25,497 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:36:25,511 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:36:42,997 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:37:24,950 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:37:39,568 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:41:45,899 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:41:45,940 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:41:45,968 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:41:47,459 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:41:47,520 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 10:42:02,183 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:42:07,972 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:42:28,273 views laman.bashirova - maleyka.pashayeva üçün Təlimlər / Təlim statistikası ALT MODUL ADMİNİ təyin etdi
+INFO 2026-11-12 10:42:28,273 middleware [LOQ] laman.bashirova - Yaratdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi modulunda yaratdı - ip=::1
+INFO 2026-11-12 10:42:29,366 views laman.bashirova - maleyka.pashayeva üçün Təlimlər / Təlim statistikası alt modul admin statusunu ləğv etdi
+INFO 2026-11-12 10:42:29,376 middleware [LOQ] laman.bashirova - Yaratdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi modulunda yaratdı - ip=::1
+INFO 2026-11-12 10:42:29,420 views laman.bashirova - maleyka.pashayeva üçün Təlimlər / Təlim statistikası girişi BAĞLADI
+INFO 2026-11-12 10:42:29,433 middleware [LOQ] laman.bashirova - Yaratdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi modulunda yaratdı - ip=::1
+INFO 2026-11-12 10:42:32,247 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:42:32,278 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 10:42:42,318 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 11:01:37,562 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 11:01:37,591 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 11:01:44,244 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:33:33,047 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:33:33,071 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:33:33,169 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:33:33,196 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:33:43,595 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:35:46,668 services [BİLDİRİŞ] araz.mustafa <- Yeni müraciət: TKT-00001
+INFO 2026-11-12 15:35:46,668 services [BİLDİRİŞ] susan.jafarli <- Yeni müraciət: TKT-00001
+INFO 2026-11-12 15:35:46,668 services [ƏMƏLİYYAT] laman.bashirova - Yaratdı - kateqoriya=Müraciətlər - TKT-00001 - komputer nasazligi
+INFO 2026-11-12 15:35:46,721 middleware [LOQ] laman.bashirova - Yaratdı - modul=- - sistem modulunda "komputer nasazligi" adlı qeydi yaratdı - ip=::1
+INFO 2026-11-12 15:35:48,820 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:35:48,830 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem modulunda baxdı - ip=::1
+INFO 2026-11-12 15:35:48,991 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem modulunda baxdı - ip=::1
+INFO 2026-11-12 15:35:49,962 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:35:50,028 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem modulunda baxdı - ip=::1
+INFO 2026-11-12 15:35:50,042 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:35:50,077 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:35:50,092 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem modulunda baxdı - ip=::1
+INFO 2026-11-12 15:36:32,165 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:36:46,102 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:37:33,134 middleware [LOQ] laman.bashirova - Baxdı - modul=İcazələr - İcazələr moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:37:50,248 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:06,058 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:06,095 middleware [LOQ] laman.bashirova - Baxdı - modul=Təlimlər - Təlimlər moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:10,803 middleware [LOQ] laman.bashirova - Baxdı - modul=Təlimlər - Təlimlər modulunda baxdı - ip=::1
+INFO 2026-11-12 15:38:10,944 middleware [LOQ] laman.bashirova - Yaratdı - modul=Təlimlər - Təlimlər modulunda yaratdı - ip=::1
+INFO 2026-11-12 15:38:18,459 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:23,735 middleware [LOQ] laman.bashirova - Baxdı - modul=Təlimlər - Təlimlər moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:33,731 middleware [LOQ] laman.bashirova - Baxdı - modul=Təlimlər - Təlimlər moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:38:47,270 middleware [LOQ] laman.bashirova - Baxdı - modul=Təlimlər - Təlimlər moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:39:03,944 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:42:45,190 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:42:45,256 middleware [LOQ] laman.bashirova - Baxdı - modul=Risk Reyestri - Risk Reyestri moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:42:50,272 middleware [LOQ] laman.bashirova - Baxdı - modul=Elanlar lövhəsi - Elanlar lövhəsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:42:56,221 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:42:56,234 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-11-12 15:42:56,261 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-11-12 15:43:00,835 middleware [LOQ] laman.bashirova - Baxdı - modul=İcazələr - İcazələr moduluna daxil oldu - ip=::1

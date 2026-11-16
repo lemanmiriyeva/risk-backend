@@ -70,7 +70,7 @@ class Command(BaseCommand):
         )
 
         # Müraciətlər (ticket sistemi): hamıya açıq; kateqoriyalar tickets miqrasiyası ilə yaranır.
-        Module.objects.update_or_create(
+        tickets_module, _ = Module.objects.update_or_create(
             code="tickets",
             defaults={
                 "title": "Müraciətlər",
@@ -79,5 +79,9 @@ class Command(BaseCommand):
                 "is_public": True,
             }
         )
+        # Qurum adminləri "Modul icazələri" səhifəsində modul admini təyin edə bilsin deyə
+        # modul bütün qurumlara bağlanır (yeni qurumlar üçün tickets.apps signalı edir).
+        from authentication.models import Organization
+        tickets_module.permitted_organizations.add(*Organization.objects.all())
 
         self.stdout.write(self.style.SUCCESS("Modullar seed edildi."))
