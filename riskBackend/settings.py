@@ -52,6 +52,9 @@ ALLOWED_HOSTS = [
 # Nümunə: BACKEND_BASE_URL=http://10.3.15.165:8000
 BACKEND_BASE_URL = os.getenv('BACKEND_BASE_URL', '').rstrip('/')
 
+# Saytın (frontend) ünvanı: 2FA sıfırlama QR kodu bu ünvana aparır. Nümunə: FRONTEND_BASE_URL=http://10.3.15.165:3000
+FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', '').rstrip('/')
+
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Application definition
@@ -82,6 +85,7 @@ INSTALLED_APPS = [
     'notifications',
     'operations',
     'bulletin',
+    'agenda',
     'trainings',
     'tickets',
 ]
@@ -325,4 +329,4 @@ AUTH_LDAP_CONNECTION_OPTIONS = {
     ldap.OPT_REFERRALS: 0,
 }
 
-MODULE_APPS = ["risk", "activity_logs", "inventory","notifications","attendance_permissions"]
+MODULE_APPS = ["risk", "activity_logs", "inventory","notifications","attendance_permissions"]

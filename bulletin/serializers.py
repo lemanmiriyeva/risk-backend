@@ -84,11 +84,14 @@ class NewsPostSerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(source="organization.title", read_only=True, default=None)
     created_by_name = serializers.CharField(source="created_by.name", read_only=True, default=None)
     image_url = serializers.SerializerMethodField()
+    post_type_label = serializers.CharField(source="get_post_type_display", read_only=True)
 
     class Meta:
         model = NewsPost
         fields = (
             "id",
+            "post_type",
+            "post_type_label",
             "title",
             "summary",
             "body",

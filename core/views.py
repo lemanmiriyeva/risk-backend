@@ -302,15 +302,12 @@ class ModulesRetrieveView(APIView):
         # dəyişəndə iki yerdə eyni işi fərqli edib uyğunsuzluq yaranmasın.
         permitted_ids = set(get_user_modules(user).values_list('id', flat=True))
 
-        result = []
-        for module in self.queryset.order_by('id'):
-            if module.id in permitted_ids:
-                result.append(ModuleSerializer(module, context={'request': request}).data)
-            else:
-                result.append({
-                    "id": module.id,
-                    "title": module.title,
-                })
+        # Girişi olmayan modul cavaba ümumiyyətlə salınmır (adı da görünməməlidir).
+        result = [
+            ModuleSerializer(module, context={'request': request}).data
+            for module in self.queryset.order_by('id')
+            if module.id in permitted_ids
+        ]
         return Response(result)
 
 
@@ -382,4 +379,4 @@ class StatusViewSet(ModelViewSet):
             return Response(serializer.data, status=HTTP_200_OK)
 
         logger.error(f"{request.user} couldn't create Invoice Status!")
-        return Response(serializer.errors, status=HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=HTTP_400_BAD_REQUEST)

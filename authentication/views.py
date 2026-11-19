@@ -23,6 +23,7 @@ from django.shortcuts import get_object_or_404
 from core.contstants import INVALID_CREDENTIALS, USER_LOCKED
 from core.permissions import user_has_any_module_access
 from activity_logs import services as activity_log_services
+from . import twofa_reset
 from .models import User, Department, LoginAttempt, PasswordReset, Role
 from .serializers import UserSerializer, DepartmentListSerializer, PasswordResetRequestSerializer, \
     OrganizationDetailSerializer, RoleSerializer, TwoFAResetRequestSerializer, UserProfileUpdateSerializer, \
@@ -326,32 +327,9 @@ class ConfirmPasswordResetView(APIView):
 
 
 TWO_FA_RESET_MESSAGE = (
-    "Sorğunuz qəbul olundu. Məlumatlarınız doğrudursa, 2FA sıfırlanıb və e-poçt ünvanınıza "
-    "bildiriş göndərildi. Növbəti daxilolma zamanı sistem sizə yeni QR kod göstərəcək."
+    "Sorğunuz qəbul olundu. Məlumatlarınız doğrudursa, e-poçt ünvanınıza QR kod göndərildi. "
+    "QR kodu telefonunuzun kamerası ilə oxudun: 2FA sıfırlanacaq və giriş səhifəsi açılacaq."
 )
-
-
-def _send_2fa_reset_email(user):
-    if not user.email:
-        raise ValueError(NO_EMAIL)
-
-    subject = "İki mərhələli autentifikasiya (2FA) sıfırlandı"
-    body = (
-        f"Salam {user.name or user.username},\n\n"
-        f"Hesabınız üzrə iki mərhələli autentifikasiya (2FA) sıfırlanıb, çünki autentifikasiya "
-        f"tətbiqinə girişinizin olmadığı bildirilib.\n\n"
-        f"Növbəti dəfə sistemə daxil olarkən sizə yeni QR kod təqdim ediləcək - onu "
-        f"autentifikasiya tətbiqinizlə (Google Authenticator, Microsoft Authenticator və s.) "
-        f"yenidən skan etməlisiniz.\n\n"
-        f"Əgər bu sorğunu siz göndərməmisinizsə, dərhal sistem administratoru ilə əlaqə saxlayın."
-    )
-    send_mail(
-        subject=subject,
-        message=body,
-        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", None) or settings.EMAIL_HOST_USER,
-        recipient_list=[user.email],
-        fail_silently=False,
-    )
 
 
 class RequestTwoFAResetView(APIView):
@@ -362,8 +340,9 @@ class RequestTwoFAResetView(APIView):
     sorğunu yalnız hesabın həqiqi sahibi göndərə bilsin - əks halda bu endpoint 2FA-nı
     bypass etmək üçün istismar oluna bilərdi.
 
-    Uğurlu olduqda: two_fa_secret və two_fa_confirmed sıfırlanır (belə ki, növbəti girişdə
-    TwoFASetupView yeni sirr/QR yaradır) və istifadəçiyə məlumatlandırıcı mail göndərilir.
+    Uğurlu olduqda 2FA dərhal sıfırlanmır: istifadəçinin e-poçtuna QR kod göndərilir. QR skan
+    olunanda sayt həmin tokeni TwoFAResetConfirmView ilə təsdiq edir, 2FA sıfırlanır və giriş
+    səhifəsinə yönləndirilir. Beləliklə sıfırlama üçün şifrədən əlavə e-poçta giriş də lazımdır.
     """
     permission_classes = [AllowAny]
     authentication_classes = []
@@ -385,7 +364,7 @@ class RequestTwoFAResetView(APIView):
         # check_password() onlar üçün həmişə False qaytarırdı və 2FA sıfırlanmırdı.
         if user and self._password_ok(request, user, password):
             try:
-                self._reset_and_notify(user)
+                self._send_qr(request, user)
             except Exception as e:
                 logger.error(f"RequestTwoFAResetView.post - {username} üçün xəta: {str(e)}")
         else:
@@ -404,12 +383,29 @@ class RequestTwoFAResetView(APIView):
             return user.has_usable_password() and user.check_password(password)
         return authed is not None and authed.pk == user.pk
 
-    def _reset_and_notify(self, user):
-        user.two_fa_secret = None
-        user.two_fa_confirmed = False
-        user.save(update_fields=["two_fa_secret", "two_fa_confirmed"])
-        _send_2fa_reset_email(user)
-        logger.info(f"RequestTwoFAResetView._reset_and_notify - {user.username} üçün 2FA sıfırlandı")
+    def _send_qr(self, request, user):
+        token = twofa_reset.issue_token(user)
+        if token is None:
+            logger.info(f"RequestTwoFAResetView._send_qr - {user.username} üçün QR artıq yaxınlarda göndərilib")
+            return
+        twofa_reset.send_reset_qr_email(user, token, twofa_reset.frontend_base_url(request))
+        logger.info(f"RequestTwoFAResetView._send_qr - {user.username} üçün 2FA sıfırlama QR kodu göndərildi")
+
+
+class TwoFAResetConfirmView(APIView):
+    """E-poçtdakı QR skan olunduqda açılan səhifə bu endpointi çağırır: token etibarlıdırsa
+    2FA sıfırlanır (növbəti girişdə yeni QR qurulur)."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, *args, **kwargs):
+        user = twofa_reset.consume_token(str(request.data.get("token") or ""))
+        if not user:
+            return Response(
+                {"detail": "QR kodun müddəti bitib və ya artıq istifadə olunub. Giriş səhifəsində yenidən sorğu göndərin."},
+                status=HTTP_400_BAD_REQUEST,
+            )
+        return Response({"detail": "2FA sıfırlandı. İndi daxil olub yeni QR kodu skan edin."}, status=HTTP_200_OK)
 
 
 class GroupMeta:
@@ -989,4 +985,4 @@ class OrgRoleDetailView(APIView):
         title = role.title
         role.delete()
         logger.info(f"{request.user.username} - {title} vəzifəsini sildi")
-        return Response({"detail": "Vəzifə silindi."}, status=HTTP_200_OK)
+        return Response({"detail": "Vəzifə silindi."}, status=HTTP_200_OK)

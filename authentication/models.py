@@ -248,6 +248,22 @@ class PasswordReset(models.Model):
         return self.email
 
 
+class TwoFAResetToken(models.Model):
+    """2FA-nı e-poçtdakı QR ilə sıfırlamaq üçün birdəfəlik token (yalnız hash saxlanılır)."""
+    user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='two_fa_reset_tokens')
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = '2FA sıfırlama tokeni'
+        verbose_name_plural = '2FA sıfırlama tokenləri'
+
+    def __str__(self):
+        return f"{self.user_id} - {self.created_at:%Y-%m-%d %H:%M}"
+
+
 class LoginAttempt(models.Model):
     username = models.CharField(max_length=255)
     ip = models.CharField(null=True, blank=True, max_length=255)
@@ -261,4 +277,4 @@ class LoginAttempt(models.Model):
         verbose_name_plural = "Giriş cəhdləri"
 
     def __str__(self):
-        return self.username
+        return self.username

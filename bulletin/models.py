@@ -113,6 +113,20 @@ class Circular(models.Model):
 class NewsPost(models.Model):
     """Xəbərlər lövhəsi üçün xəbər yazıları."""
 
+    NEWS = "news"
+    ANNOUNCEMENT = "announcement"
+    EVENT = "event"
+    OTHER = "other"
+    POST_TYPE_CHOICES = [
+        (NEWS, "Xəbər"),
+        (ANNOUNCEMENT, "Elan"),
+        (EVENT, "Tədbir"),
+        (OTHER, "Digər"),
+    ]
+
+    post_type = models.CharField(
+        max_length=20, choices=POST_TYPE_CHOICES, default=NEWS, verbose_name="Növ",
+    )
     title = models.CharField(max_length=255, verbose_name="Başlıq")
     summary = models.CharField(max_length=500, blank=True, default="", verbose_name="Qısa xülasə")
     body = models.TextField(blank=True, default="", verbose_name="Mətn")

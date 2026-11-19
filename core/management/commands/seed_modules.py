@@ -84,4 +84,16 @@ class Command(BaseCommand):
         from authentication.models import Organization
         tickets_module.permitted_organizations.add(*Organization.objects.all())
 
+        # Təqvim: bayram/hüzn/əlamətdar günləri yalnız modulun admini (admin_users) daxil edir.
+        # Hamıya açıq deyil - adi işçilər üçün kart görünmür, təqvim isə ana səhifədə hamıya görünür.
+        Module.objects.update_or_create(
+            code="calendar",
+            defaults={
+                "title": "Təqvim",
+                "description": "Bayram, hüzn və əlamətdar günlərin daxil edilməsi.",
+                "url_endpoint": "teqvim",
+                "is_public": False,
+            }
+        )
+
         self.stdout.write(self.style.SUCCESS("Modullar seed edildi."))
