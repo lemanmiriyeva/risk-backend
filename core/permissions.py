@@ -6,12 +6,27 @@ from .models import Module, SubModule
 
 logger = logging.getLogger('colored')
 
+# Yalnız adminə (Module.admin_users) görünən modullar. Qurum admini modullara avtomatik
+# giriş alsa da, bu modullarda admin deyilsə kart/menyu görünmür (məs. təqvim: yalnız
+# bayram/hüzn/əlamətdar günləri daxil edən admin üçündür, işçilər təqvimi ana səhifədə görür).
+ADMIN_ONLY_MODULE_CODES = ("calendar",)
+
+
+def _hide_admin_only(qs, user):
+    return qs.exclude(Q(code__in=ADMIN_ONLY_MODULE_CODES) & ~Q(admin_users=user))
+
+
 def get_user_modules(user):
     if not user or not user.is_authenticated:
         return Module.objects.none()
 
     if user.is_superuser:
         return Module.objects.all()
+
+    return _hide_admin_only(_get_user_modules_unfiltered(user), user)
+
+
+def _get_user_modules_unfiltered(user):
 
     # "Hər kəsə açıq" (is_public) modullar bütün istifadəçilərə görünür.
     if getattr(user, "is_org_admin", False) and getattr(user, "organization_id", None):

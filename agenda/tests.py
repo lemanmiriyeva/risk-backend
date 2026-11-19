@@ -83,3 +83,24 @@ class AgendaTests(APITestCase):
         labels = {i['title']: i['type_label'] for i in res.json()}
         self.assertEqual(labels['Xəbər başlığı'], 'Xəbər')
         self.assertEqual(labels['Elan başlığı'], 'Elan')
+
+    def test_org_admin_does_not_see_calendar_module_unless_calendar_admin(self):
+        org_admin = make_user('orgadmin', self.org, is_org_admin=True)
+        # modul qurumlara bağlıdır (Modul icazələri səhifəsində görünsün deyə), amma kart görünmür
+        self.assertTrue(Module.objects.get(code='calendar').permitted_organizations.filter(id=self.org.id).exists())
+        codes = [m['url_endpoint'] for m in self.api(org_admin).get('/api/modules/').json()]
+        self.assertNotIn('teqvim', codes)
+        Module.objects.get(code='calendar').admin_users.add(org_admin)
+        codes = [m['url_endpoint'] for m in self.api(org_admin).get('/api/modules/').json()]
+        self.assertIn('teqvim', codes)
+
+    def test_calendar_module_listed_in_org_module_permissions_and_admin_assignable(self):
+        org_admin = make_user('orgadmin2', self.org, is_org_admin=True)
+        res = self.api(org_admin).get('/api/organization/module-access/')
+        self.assertEqual(res.status_code, 200, res.content)
+        titles = [m['title'] for m in res.json()['modules']] if isinstance(res.json(), dict) else [m['title'] for m in res.json()]
+        self.assertIn('Təqvim', titles)
+
+    def test_new_organization_gets_calendar_module(self):
+        org = Organization.objects.create(title='Yeni qurum')
+        self.assertTrue(Module.objects.get(code='calendar').permitted_organizations.filter(id=org.id).exists())

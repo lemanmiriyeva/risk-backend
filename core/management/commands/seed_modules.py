@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+from authentication.models import Organization
 from core.models import Module, SubModule
 
 class Command(BaseCommand):
@@ -81,12 +82,11 @@ class Command(BaseCommand):
         )
         # Qurum adminləri "Modul icazələri" səhifəsində modul admini təyin edə bilsin deyə
         # modul bütün qurumlara bağlanır (yeni qurumlar üçün tickets.apps signalı edir).
-        from authentication.models import Organization
         tickets_module.permitted_organizations.add(*Organization.objects.all())
 
         # Təqvim: bayram/hüzn/əlamətdar günləri yalnız modulun admini (admin_users) daxil edir.
         # Hamıya açıq deyil - adi işçilər üçün kart görünmür, təqvim isə ana səhifədə hamıya görünür.
-        Module.objects.update_or_create(
+        calendar_module, _ = Module.objects.update_or_create(
             code="calendar",
             defaults={
                 "title": "Təqvim",
@@ -95,5 +95,8 @@ class Command(BaseCommand):
                 "is_public": False,
             }
         )
+        # Qurum adminləri "Modul icazələri" səhifəsində təqvim adminini təyin edə bilsin deyə
+        # modul bütün qurumlara bağlanır (yeni qurumlar üçün agenda.apps signalı edir).
+        calendar_module.permitted_organizations.add(*Organization.objects.all())
 
         self.stdout.write(self.style.SUCCESS("Modullar seed edildi."))
