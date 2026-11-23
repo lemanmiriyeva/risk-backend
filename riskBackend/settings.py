@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     'operations',
     'bulletin',
     'agenda',
+    'structure',
     'trainings',
     'tickets',
 ]

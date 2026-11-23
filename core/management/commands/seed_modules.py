@@ -99,4 +99,16 @@ class Command(BaseCommand):
         # modul bütün qurumlara bağlanır (yeni qurumlar üçün agenda.apps signalı edir).
         calendar_module.permitted_organizations.add(*Organization.objects.all())
 
+        # Təşkilati struktur: hamıya açıq; modul admini "Modul icazələri"ndə təyin olunur.
+        structure_module, _ = Module.objects.update_or_create(
+            code="structure",
+            defaults={
+                "title": "Təşkilati struktur",
+                "description": "Şöbələr, əməkdaşlar, vəzifələr və əlaqə məlumatları.",
+                "url_endpoint": "struktur",
+                "is_public": True,
+            }
+        )
+        structure_module.permitted_organizations.add(*Organization.objects.all())
+
         self.stdout.write(self.style.SUCCESS("Modullar seed edildi."))
