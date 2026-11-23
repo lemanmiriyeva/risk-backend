@@ -2,7 +2,7 @@ import logging
 from rest_framework import viewsets, filters
 from django_filters.rest_framework import DjangoFilterBackend
 
-from core.permissions import ModuleAccessPermission
+from core.permissions import ModuleAccessPermission, IsSuperUserOnly
 from .models import ActivityLog
 from .serializers import ActivityLogSerializer
 from .filters import ActivityLogFilterSet
@@ -13,7 +13,8 @@ logger = logging.getLogger('colored')
 class ActivityLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ActivityLog.objects.select_related('user', 'user__organization').all()
     serializer_class = ActivityLogSerializer
-    permission_classes = [ModuleAccessPermission]
+    # Hamının hərəkətləri göründüyü üçün yalnız baş admin (superuser) üçündür.
+    permission_classes = [IsSuperUserOnly, ModuleAccessPermission]
     module_code = "activity_logs"
 
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]

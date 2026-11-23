@@ -1,6 +1,6 @@
 import logging
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, viewsets
@@ -42,14 +42,25 @@ class OperationViewSet(viewsets.ReadOnlyModelViewSet):
 
         if not user or not user.is_authenticated:
             return qs.none()
-        # Superuser - bütün əməliyyatları görür.
-        if user.is_superuser:
-            return qs
-        # Qurum admini - yalnız öz qurumuna aid əməliyyatları görür.
-        if getattr(user, "is_org_admin", False) and getattr(user, "organization_id", None):
-            return qs.filter(organization_id=user.organization_id)
-        # Adi istifadəçi - yalnız ÖZÜNÜN yaratdığı əməliyyatları görür.
-        return qs.filter(user=user)
+        # Hamı (superuser və qurum admini də) yalnız ÖZ əməliyyatlarını görür. Başqalarının
+        # hərəkətləri "Hərəkət tarixçəsi"ndədir və yalnız baş admin üçün açıqdır.
+        # Təsdiqləyici isə özünə təyin olunmuş əməliyyatı ("Daxil olanlar") də görə bilər.
+        if self.action == 'list' and self.request.query_params.get('scope') != 'incoming':
+            return qs.filter(user=user)
+        if self.request.query_params.get('scope') == 'incoming':
+            return self._incoming(qs, user)
+        return qs.filter(Q(user=user) | Q(approval_steps__approver=user)).distinct()
+
+    @staticmethod
+    def _incoming(qs, user):
+        """Cari mərhələsi məndən təsdiq gözləyən əməliyyatlar."""
+        return qs.filter(
+            operation_type=Operation.TYPE_APPROVAL,
+            status__in=(Operation.STATUS_PENDING, Operation.STATUS_IN_PROGRESS),
+            approval_steps__step_number=F('current_step'),
+            approval_steps__approver=user,
+            approval_steps__status='pending',
+        ).distinct()
 
 
 class OperationReviewView(APIView):

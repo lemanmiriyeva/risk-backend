@@ -11,6 +11,10 @@ logger = logging.getLogger('colored')
 # bayram/hüzn/əlamətdar günləri daxil edən admin üçündür, işçilər təqvimi ana səhifədə görür).
 ADMIN_ONLY_MODULE_CODES = ("calendar",)
 
+# Yalnız baş admin (superuser) üçün modullar: hamının hərəkətləri burada göründüyü üçün
+# qurum admini və modul admini də daxil olmaqla heç kimə görünmür.
+SUPERUSER_ONLY_MODULE_CODES = ("activity_logs",)
+
 
 def _hide_admin_only(qs, user):
     return qs.exclude(Q(code__in=ADMIN_ONLY_MODULE_CODES) & ~Q(admin_users=user))
@@ -23,7 +27,8 @@ def get_user_modules(user):
     if user.is_superuser:
         return Module.objects.all()
 
-    return _hide_admin_only(_get_user_modules_unfiltered(user), user)
+    return _hide_admin_only(
+        _get_user_modules_unfiltered(user).exclude(code__in=SUPERUSER_ONLY_MODULE_CODES), user)
 
 
 def _get_user_modules_unfiltered(user):
@@ -203,6 +208,12 @@ class IsOrgAdmin(BasePermission):
         if not user or not user.is_authenticated:
             return False
         return bool(user.is_superuser or user.is_org_admin)
+
+
+class IsSuperUserOnly(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_superuser)
 
 
 def get_managed_organization(request):

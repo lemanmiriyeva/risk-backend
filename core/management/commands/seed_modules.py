@@ -74,7 +74,7 @@ class Command(BaseCommand):
         tickets_module, _ = Module.objects.update_or_create(
             code="tickets",
             defaults={
-                "title": "Müraciətlər",
+                "title": "Texniki dəstək sistemi",
                 "description": "Problem və sorğuları şöbələrə təyin edərək izləyin (ticket sistemi).",
                 "url_endpoint": "muracietler",
                 "is_public": True,
@@ -98,6 +98,15 @@ class Command(BaseCommand):
         # Qurum adminləri "Modul icazələri" səhifəsində təqvim adminini təyin edə bilsin deyə
         # modul bütün qurumlara bağlanır (yeni qurumlar üçün agenda.apps signalı edir).
         calendar_module.permitted_organizations.add(*Organization.objects.all())
+
+        # Əməliyyatlar: hər kəs yalnız ÖZ əməliyyatlarını görür (API səviyyəsində məhdudlaşdırılıb).
+        ops_module, created = Module.objects.get_or_create(
+            code="operations",
+            defaults={"title": "Əməliyyatlarım", "url_endpoint": "emeliyyatlar", "is_public": True},
+        )
+        if not created and not ops_module.is_public:
+            ops_module.is_public = True
+            ops_module.save(update_fields=["is_public"])
 
         # Təşkilati struktur: hamıya açıq; modul admini "Modul icazələri"ndə təyin olunur.
         structure_module, _ = Module.objects.update_or_create(
