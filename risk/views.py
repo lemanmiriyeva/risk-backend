@@ -1,4 +1,5 @@
 import logging
+from django.conf import settings
 from rest_framework import viewsets, filters
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -44,6 +45,16 @@ class ExportLogView(APIView):
             return Response({'detail': 'Export logu saxlanılmadı'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class RiskConfigView(APIView):
+    """Frontend üçün funksiya bayraqları (məs. gizli saxlanılan "Beynəlxalq çərçivə istinadı")."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            'show_international_framework': bool(getattr(settings, 'RISK_SHOW_INTERNATIONAL_FRAMEWORK', False)),
+        })
+
+
 class RiskViewSet(OrganizationScopedMixin, viewsets.ModelViewSet):
     queryset = Risk.objects.select_related('created_by', 'updated_by', 'organization').all()
     serializer_class = RiskSerializer
@@ -61,12 +72,15 @@ class RiskViewSet(OrganizationScopedMixin, viewsets.ModelViewSet):
 
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RiskFilterSet
-    search_fields = [
-        'designation', 'legal_basis', 'international_framework',
-        'national_legal_reference', 'standard_references',
-    ]
     ordering_fields = ['risk_degree', 'created_at', 'updated_at', 'designation']
     ordering = ['-created_at']
+
+    @property
+    def search_fields(self):
+        fields = ['designation', 'legal_basis', 'standard_references']
+        if getattr(settings, 'RISK_SHOW_INTERNATIONAL_FRAMEWORK', False):
+            fields.append('international_framework')
+        return fields
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)

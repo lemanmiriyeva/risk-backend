@@ -14,6 +14,7 @@ urlpatterns = [
     path('structure/', include('structure.urls')),
     path('agenda/', include('agenda.urls')),
     path('trainings/', include('trainings.urls')),
+    path('rcsa/', include('rcsa.urls')),
     path('tickets/', include('tickets.urls')),
 
 ]

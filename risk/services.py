@@ -1,7 +1,7 @@
 from .models import RiskLog
 
 TRACKED_FIELDS = [
-    'designation', 'legal_basis', 'international_framework', 'national_legal_reference',
+    'designation', 'legal_basis', 'international_framework',
     'asset_value', 'probability', 'impact', 'treatment_option', 'residual_risk',
     'update_frequency', 'incident_notification_notes', 'standard_references',
 ]
@@ -10,7 +10,6 @@ FIELD_LABELS = {
     'designation': 'Təyinat',
     'legal_basis': 'Hüquqi əsas',
     'international_framework': 'Beynəlxalq çərçivələr / Çərçivə istinadı',
-    'national_legal_reference': 'Milli hüquqi istinad',
     'asset_value': 'Aktivin dəyəri (H)',
     'probability': 'Ehtimal (M)',
     'impact': 'Təsir (N)',
@@ -109,7 +108,7 @@ def log_deleted(instance, user, request=None):
         user_username_snapshot=user.username if user else '',
         organization=_resolve_organization(user, instance),
         action_type=RiskLog.ACTION_DELETED,
-        risk_snapshot=RiskSerializer(instance).data,
+        risk_snapshot=RiskSerializer(instance, context={'full': True}).data,
         ip_address=get_client_ip(request) if request else None,
         user_agent=request.META.get('HTTP_USER_AGENT', '') if request else '',
     )

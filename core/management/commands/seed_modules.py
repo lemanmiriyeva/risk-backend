@@ -22,6 +22,12 @@ class Command(BaseCommand):
             module=risk_module, code="risk_log",
             defaults={"title": "Risk Logları", "url_endpoint": "logs"}
         )
+        # RCSA (Risk və nəzarətlərin özünüqiymətləndirilməsi). Alt-modulun adminləri = 2-ci xətt validatorları.
+        rcsa_sub, _ = SubModule.objects.update_or_create(
+            module=risk_module, code="rcsa",
+            defaults={"title": "RCSA", "url_endpoint": "rcsa"}
+        )
+        rcsa_sub.permitted_organizations.add(*Organization.objects.all())
 
         # Loqlar (audit jurnalı). Kod ActivityLogViewSet.module_code ilə eyni olmalıdır.
         # Mövcud modulun adı/linki dəyişdirilməsin deyə yalnız yoxdursa yaradılır.

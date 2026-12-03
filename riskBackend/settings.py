@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'agenda',
     'structure',
     'trainings',
+    'rcsa',
     'tickets',
 ]
 # settings.py
@@ -273,6 +274,10 @@ DBBACKUP_STORAGE_OPTIONS = {'location': BASE_DIR / 'backup'}
 from decouple import config
 
 DJANGO_ENV = config('DJANGO_ENV', default='development')
+
+# Risk reyestrində "Beynəlxalq çərçivə istinadı" sahəsi hələlik gizlidir. Lazım olanda .env-də
+# RISK_SHOW_INTERNATIONAL_FRAMEWORK=True yazmaq kifayətdir (məlumat bazada saxlanılır).
+RISK_SHOW_INTERNATIONAL_FRAMEWORK = config('RISK_SHOW_INTERNATIONAL_FRAMEWORK', default=False, cast=bool)
 
 if DJANGO_ENV == 'production':
     DATABASES = {

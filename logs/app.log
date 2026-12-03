@@ -3146,3 +3146,29 @@ INFO 2026-11-12 15:42:56,221 views UserView.get - laman.bashirova öz məlumatı
 INFO 2026-11-12 15:42:56,234 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
 INFO 2026-11-12 15:42:56,261 views UserView.get - laman.bashirova öz məlumatını sorğuladı
 INFO 2026-11-12 15:43:00,835 middleware [LOQ] laman.bashirova - Baxdı - modul=İcazələr - İcazələr moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:20:37,191 views LoginView.post - giriş cəhdi: laman.bashirova
+INFO 2026-12-03 15:20:46,454 views LoginView.post - giriş cəhdi: laman.bashirova
+INFO 2026-12-03 15:20:46,511 views laman.bashirova - 2FA kodu yanlış daxil edildi
+INFO 2026-12-03 15:20:46,511 views LoginView.post - laman.bashirova üçün icazə rədd edildi: 2FA kodu yanlışdır.
+INFO 2026-12-03 15:20:51,655 views RequestTwoFAResetView.post - 2FA sıfırlama sorğusu: laman.bashirova
+ERROR 2026-12-03 15:20:51,722 views RequestTwoFAResetView.post - laman.bashirova üçün xəta: FRONTEND_BASE_URL təyin olunmayıb: QR üçün sayt ünvanı bilinmir
+INFO 2026-12-03 15:20:56,924 views LoginView.post - giriş cəhdi: laman.bashirova
+INFO 2026-12-03 15:21:32,063 views LoginView.post - giriş cəhdi: laman.bashirova
+INFO 2026-12-03 15:21:32,124 views laman.bashirova uğurla daxil oldu
+INFO 2026-12-03 15:21:32,139 services [LOQ] laman.bashirova - Daxil oldu - modul=- - laman.bashirova sistemə daxil oldu
+INFO 2026-12-03 15:21:32,404 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-12-03 15:21:32,431 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:21:44,542 middleware [LOQ] laman.bashirova - Yaratdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi modulunda yaratdı - ip=::1
+INFO 2026-12-03 15:21:46,201 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:21:46,219 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:21:46,788 middleware [LOQ] laman.bashirova - Baxdı - modul=Əməliyyatlar - Əməliyyatlar moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:22:29,225 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-12-03 15:22:29,259 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:22:30,365 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-12-03 15:22:30,739 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:22:35,669 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-12-03 15:22:35,741 views UserView.get - laman.bashirova öz məlumatını sorğuladı
+INFO 2026-12-03 15:22:54,298 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:23:06,641 middleware [LOQ] laman.bashirova - Baxdı - modul=- - sistem moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:23:18,551 middleware [LOQ] laman.bashirova - Baxdı - modul=Risk Reyestri - Risk Reyestri moduluna daxil oldu - ip=::1
+INFO 2026-12-03 15:23:18,583 middleware [LOQ] laman.bashirova - Baxdı - modul=İstifadəçi idarəetməsi - İstifadəçi idarəetməsi moduluna daxil oldu - ip=::1

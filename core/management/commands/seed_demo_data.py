@@ -550,7 +550,7 @@ class Command(BaseCommand):
                 designation=designation, inventory=inv, organization=self.org,
                 asset_value=h, probability=m, impact=n, treatment_option=treatment,
                 residual_risk=residual, legal_basis=legal, international_framework=intl,
-                national_legal_reference=national, update_frequency=freq,
+                update_frequency=freq,
                 incident_notification_notes=incident, standard_references=standards,
                 created_by=creator, updated_by=creator,
             )

@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import serializers
 from authentication.serializers import UserShortSerializer
 from inventory.models import Inventory
@@ -36,7 +37,6 @@ class RiskSerializer(serializers.ModelSerializer):
             "designation",
             "legal_basis",
             "international_framework",
-            "national_legal_reference",
             "asset_value",
             "probability",
             "impact",
@@ -60,6 +60,14 @@ class RiskSerializer(serializers.ModelSerializer):
         read_only_fields = (
             "risk_degree", "risk_level", "organization", "created_by", "updated_by", "created_at", "updated_at",
         )
+
+    def get_fields(self):
+        fields = super().get_fields()
+        # Beynəlxalq çərçivə istinadı hələlik gizlidir (settings.RISK_SHOW_INTERNATIONAL_FRAMEWORK).
+        # Dəyər bazada saxlanılır; audit snapshot-ı (context['full']) isə həmişə tam yazılır.
+        if not getattr(settings, 'RISK_SHOW_INTERNATIONAL_FRAMEWORK', False) and not self.context.get('full'):
+            fields.pop('international_framework', None)
+        return fields
 
     def _validate_scale(self, value):
         if not (1 <= value <= 5):

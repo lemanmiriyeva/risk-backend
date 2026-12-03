@@ -30,7 +30,6 @@ class Risk(models.Model):
     international_framework = models.TextField(
         blank=True, default='', verbose_name="Beynəlxalq çərçivələr / Çərçivə istinadı"
     )
-    national_legal_reference = models.TextField(blank=True, default='', verbose_name="Milli hüquqi istinad")
 
     asset_value = models.PositiveSmallIntegerField(verbose_name="Aktivin dəyəri (H)")   # 1-5
     probability = models.PositiveSmallIntegerField(verbose_name="Ehtimal (M)")           # 1-5
