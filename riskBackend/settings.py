@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'bulletin',
     'agenda',
     'structure',
+    'meals',
     'trainings',
     'rcsa',
     'tickets',
@@ -278,6 +279,9 @@ DJANGO_ENV = config('DJANGO_ENV', default='development')
 # Risk reyestrində "Beynəlxalq çərçivə istinadı" sahəsi hələlik gizlidir. Lazım olanda .env-də
 # RISK_SHOW_INTERNATIONAL_FRAMEWORK=True yazmaq kifayətdir (məlumat bazada saxlanılır).
 RISK_SHOW_INTERNATIONAL_FRAMEWORK = config('RISK_SHOW_INTERNATIONAL_FRAMEWORK', default=False, cast=bool)
+
+# Yemək menyusu: bir gün əvvəl cavab vermənin son saatı (Asia/Baku). Məs. 15 -> menyudan 1 gün əvvəl saat 15:00-a qədər.
+MEALS_CUTOFF_HOUR = config('MEALS_CUTOFF_HOUR', default=15, cast=int)
 
 if DJANGO_ENV == 'production':
     DATABASES = {

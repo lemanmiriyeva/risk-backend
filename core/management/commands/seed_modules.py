@@ -126,4 +126,16 @@ class Command(BaseCommand):
         )
         structure_module.permitted_organizations.add(*Organization.objects.all())
 
+        # Gündəlik yemək menyusu: hamıya açıq; menyu admini "Modul icazələri"ndə təyin olunur.
+        meals_module, _ = Module.objects.update_or_create(
+            code="meals",
+            defaults={
+                "title": "Yemək menyusu",
+                "description": "Gündəlik yemək menyusu, bir gün əvvəl «yeyəcəyəm / yeməyəcəyəm» cavabı.",
+                "url_endpoint": "yemek",
+                "is_public": True,
+            }
+        )
+        meals_module.permitted_organizations.add(*Organization.objects.all())
+
         self.stdout.write(self.style.SUCCESS("Modullar seed edildi."))
