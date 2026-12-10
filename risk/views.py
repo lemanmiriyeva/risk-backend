@@ -59,8 +59,9 @@ class RiskConfigView(APIView):
 
 
 class RiskExcelMixin:
-    """Risk səhifəsindən Excel şablonu (yüklə) və doldurulmuş faylın yüklənməsi - yalnız risk vərəqləri işlənir.
-    Eyni fayl RCSA səhifəsindən də yüklənə bilər (orada nəzarətlər və əlaqələr də işlənir)."""
+    """Risk səhifəsindən Excel şablonu (yüklə) və doldurulmuş faylın yüklənməsi.
+    Risk vərəqləri risk cədvəlinə düşür; RCSA vərəqi (nəzarətlər, əlaqələr) də varsa və istifadəçi RCSA kataloqunu
+    idarə edə bilirsə, o da RCSA-ya əlavə olunur."""
     permission_classes = [ModuleAccessPermission]
     module_code = "risk"
     sub_module_code = "risk_register"
@@ -75,7 +76,9 @@ class RiskExcelMixin:
 class RiskExcelTemplateView(RiskExcelMixin, APIView):
     def get(self, request):
         from rcsa import excel
-        content = excel.build_template(self._org(request), prefill=request.query_params.get('prefill') in ('1', 'true'), scope='risks')
+        from rcsa.permissions import can_manage_catalog
+        scope = 'all' if can_manage_catalog(request.user) else 'risks'
+        content = excel.build_template(self._org(request), prefill=request.query_params.get('prefill') in ('1', 'true'), scope=scope)
         resp = HttpResponse(content, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         resp['Content-Disposition'] = 'attachment; filename="Risk-sablon.xlsx"'
         resp['X-Content-Type-Options'] = 'nosniff'
@@ -87,10 +90,14 @@ class RiskExcelImportView(RiskExcelMixin, APIView):
 
     def post(self, request):
         from rcsa import excel
+        from rcsa.permissions import can_manage_catalog
         self._org(request)
+        # RCSA vərəqi (nəzarətlər, əlaqələr) varsa o da RCSA-ya əlavə olunur - yalnız kataloq idarəçisi üçün;
+        # digər istifadəçilərdə yalnız risk vərəqləri işlənir.
+        scope = 'all' if can_manage_catalog(request.user) else 'risks'
         dry_run = str(request.data.get('dry_run', '1')).lower() not in ('0', 'false', 'no')
         try:
-            summary = excel.import_workbook(request.user, request.FILES.get('file'), dry_run=dry_run, scope='risks')
+            summary = excel.import_workbook(request.user, request.FILES.get('file'), dry_run=dry_run, scope=scope)
         except excel.ImportErrors as exc:
             return Response({'ok': False, 'dry_run': dry_run, 'errors': exc.args[0]}, status=status.HTTP_400_BAD_REQUEST)
         return Response({'ok': True, 'dry_run': dry_run, 'summary': summary, 'errors': []})

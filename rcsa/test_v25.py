@@ -120,15 +120,25 @@ class V25ImportTests(RcsaBase):
         self.assertEqual(second['links'], {'created': 0, 'existing': 4})
         self.assertEqual(Risk.objects.filter(code__startswith='R-').count(), 2)
 
-    def test_risk_page_upload_only_processes_risk_sheet(self):
+    def test_risk_page_upload_also_adds_rcsa_sheet_for_catalog_admin(self):
         res = self.risk_import(self.two_risks())
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.json()['summary']['risks']['created'], 2)
+        self.assertEqual(res.json()['summary']['controls']['created'], 3)
+        self.assertEqual(Control.objects.filter(code__startswith='CTRL-00').count(), 3)
+        self.assertEqual(RiskControl.objects.count(), 4)
+
+    def test_risk_page_upload_without_catalog_rights_only_processes_risk_sheet(self):
+        from unittest import mock
+        with mock.patch('rcsa.permissions.can_manage_catalog', return_value=False):
+            res = self.risk_import(self.two_risks())
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(res.json()['summary']['risks']['created'], 2)
         self.assertEqual(Control.objects.filter(code__startswith='CTRL-00').count(), 0)
         self.assertEqual(RiskControl.objects.count(), 0)
 
     def test_rcsa_only_file_links_to_risks_already_in_register(self):
-        self.risk_import(self.two_risks())
+        self.risk_import(build(risks=[risk_row(1, 'R-001'), risk_row(2, 'R-002', prob=5, imp=5)], rcsa=None))
         res = self.rcsa_import(build(risks=None, rcsa=[ctrl_row(1, 'R-001', 'CTRL-001')]))
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(RiskControl.objects.get().risk.code, 'R-001')
@@ -145,12 +155,16 @@ class V25ImportTests(RcsaBase):
         self.assertEqual(Risk.objects.filter(code__startswith='R-').count(), 0)
         self.assertEqual(Control.objects.filter(code__startswith='CTRL-00').count(), 0)
 
-    def test_risk_template_has_no_control_sheets_and_permissions(self):
+    def test_risk_template_sheets_and_permissions(self):
         SubModule.objects.filter(code='risk_register').update(is_restricted=True)
         res = self.api(self.superuser).get('/api/risk/template/')
         self.assertEqual(res.status_code, 200)
         names = load_workbook(io.BytesIO(res.content)).sheetnames
         self.assertIn('Risklər', names)
+        self.assertIn('Nəzarətlər', names)          # kataloq idarəçisi üçün RCSA vərəqləri də var
+        from unittest import mock
+        with mock.patch('rcsa.permissions.can_manage_catalog', return_value=False):
+            names = load_workbook(io.BytesIO(self.api(self.superuser).get('/api/risk/template/').content)).sheetnames
         self.assertNotIn('Nəzarətlər', names)
         self.assertEqual(self.api(self.plain).get('/api/risk/template/').status_code, 403)
         self.assertEqual(self.risk_import(self.two_risks(), user=self.plain).status_code, 403)
