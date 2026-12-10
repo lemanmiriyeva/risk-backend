@@ -69,7 +69,7 @@ class WeekView(MealsView):
         comment_counts = {}
         if ids:
             from django.db.models import Count
-            comment_counts = dict(MenuComment.objects.filter(menu_day_id__in=ids).values('menu_day_id').annotate(n=Count('id')).values_list('menu_day_id', 'n'))
+            comment_counts = dict(MenuComment.objects.filter(menu_day_id__in=ids).values('menu_day_id').order_by().annotate(n=Count('id')).values_list('menu_day_id', 'n'))
 
         now = timezone.now()
         out = []
