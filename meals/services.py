@@ -174,21 +174,14 @@ def clean_items(raw_items):
             continue
         name = str(it.get('name') or '').strip()
         cat = it.get('category') or MenuItem.CAT_MAIN
-        cal = it.get('calories')
         if not name:
             errors.append(f'{idx}-ci mövqe: yeməyin adı məcburidir.')
         if len(name) > 150:
             errors.append(f'{idx}-ci mövqe: ad 150 simvoldan uzun ola bilməz.')
         if cat not in cats:
             errors.append(f'{idx}-ci mövqe: yanlış kateqoriya.')
-        if cal in ('', None):
-            cal = None
-        else:
-            if isinstance(cal, bool) or not isinstance(cal, int) or not 0 <= cal <= 5000:
-                errors.append(f'{idx}-ci mövqe: kalori 0-5000 arası tam ədəd olmalıdır.')
         cleaned.append(dict(
-            category=cat, name=name[:150], calories=cal if isinstance(cal, int) and not isinstance(cal, bool) else None,
-            is_vegetarian=bool(it.get('is_vegetarian')), allergens=str(it.get('allergens') or '').strip()[:120],
+            category=cat, name=name[:150], is_vegetarian=bool(it.get('is_vegetarian')),
         ))
     if errors:
         raise ValidationError({'items': errors})
@@ -220,7 +213,7 @@ def save_menu(user, menu_date, items, note='', replace_day=None):
 def copy_day(user, source, target_dates):
     """Menyunu başqa tarixlərə kopyalayır (artıq menyusu olan tarixlər atlanır)."""
     created, skipped = [], []
-    items = [dict(category=i.category, name=i.name, calories=i.calories, is_vegetarian=i.is_vegetarian, allergens=i.allergens) for i in source.items.all()]
+    items = [dict(category=i.category, name=i.name, is_vegetarian=i.is_vegetarian) for i in source.items.all()]
     for d in sorted(set(target_dates)):
         if d < timezone.localdate() or d == source.date:
             skipped.append(d)

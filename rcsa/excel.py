@@ -14,6 +14,7 @@ Milli hüquqi istinad sahəsi YOXDUR; Beynəlxalq çərçivə istinadı sütunu 
 import io
 import re
 import zipfile
+import datetime
 from collections import OrderedDict
 from types import SimpleNamespace
 
@@ -124,7 +125,7 @@ def _inline(labels):
     return '"' + ','.join(labels) + '"'
 
 
-def build_template(organization_id, prefill=False):
+def build_template(organization_id, prefill=False, scope='all'):
     wb = Workbook()
     guide = wb.active
     guide.title = SHEET_GUIDE
@@ -195,6 +196,9 @@ def build_template(organization_id, prefill=False):
             _put(ws_l, row, 1, l.risk.designation)
             _put(ws_l, row, 2, l.control.code)
 
+    if scope == 'risks':
+        wb.remove(ws_c)
+        wb.remove(ws_l)
     _write_guide(guide, rcols)
     guide.sheet_properties.tabColor = GOLD
     buf = io.BytesIO()
@@ -221,6 +225,9 @@ def _write_guide(ws, rcols):
         ('• Nəzarət sahibi: sistemdəki istifadəçi adı (eyni qurumun əməkdaşı).', None),
         ('• Əməkdaşlar mövcud inventar siyahısından (İnventar sütunu) seçilir.', None),
         ('• Fayl .xlsx formatında, 5 MB-dan kiçik, hər vərəqdə ən çox 2000 sətir olmalıdır.', None),
+        ('• Rəsmi «Risk Reyestri RCSA» iş kitabını (vərəqlər: «Risklər reyestri», «RCSA», «Aktivlər və Texnologiyalar», «CERT Kataloqu») də birbaşa yükləyə bilərsiniz: '
+         '«Risklər reyestri» vərəqi risk cədvəlinə, «RCSA» vərəqi nəzarət kataloquna və risk-nəzarət əlaqələrinə (Risk ID ↔ Control ID) düşür. '
+         'Aktiv ID inventar nömrəsi və ya məhsulun adı ilə inventarda tapılmalıdır. Risk səhifəsindən yükləmədə yalnız risk vərəqi işlənir.', None),
         ('', None),
         ('Risk emal variantları: ' + ', '.join(TREATMENT_LABELS), None),
         ('Nəzarət növləri: ' + ', '.join(TYPE_LABELS), None),
@@ -241,6 +248,237 @@ def _write_guide(ws, rcols):
 # --------------------------------------------------------------------------- #
 #  İdxal
 # --------------------------------------------------------------------------- #
+
+# "Risk Reyestri RCSA v25" iş kitabının vərəqləri (həm Risk, həm RCSA səhifəsindən birbaşa yüklənə bilər)
+V25_RISKS, V25_RCSA, V25_ASSETS, V25_CERT = 'Risklər reyestri', 'RCSA', 'Aktivlər və Texnologiyalar', 'CERT Kataloqu'
+
+_AZ_I = str.maketrans({'İ': 'i', 'I': 'i', 'ı': 'i'})
+
+
+def _hnorm(text):
+    """Başlıq müqayisəsi üçün: sətir keçidləri/artıq boşluqlar silinir, İ/I/ı -> i, kiçik hərf."""
+    return re.sub(r'\s+', ' ', str(text or '').translate(_AZ_I)).strip().lower()
+
+
+V25_RISK_HEADERS = OrderedDict([
+    ('code', 'risk id'), ('domain', 'sahə (domen)'), ('framework', 'çərçivə istinadı'), ('designation', 'risk ssenarisi'),
+    ('asset_id', 'aktiv id'), ('asset_value', 'aktivin dəyəri'), ('threat', 'təhdid (xülasə)'),
+    ('weakness', 'uyğunsuzluq (zəiflik)'), ('it_event', 'it/təhlükəsizlik hadisəsi'), ('consequence', 'mümkün fəsad'),
+    ('probability', 'ehtimal'), ('impact', 'təsir'), ('treatment_option', 'emal variantı'), ('treatment_method', 'emal üsulu'),
+    ('executor_role', 'icraçı rol'), ('lifecycle_status', 'risk statusu'), ('cert_name', 'cert təhdid adı'),
+    ('cert_id', 'cert təhdid id'), ('severity', 'uyğunsuzluğun ciddiliyi'), ('asset_name', 'aktiv adı'),
+    ('incident_fact', 'riskin reallaşma'), ('incident_ref', 'insident id'), ('incident_playbook', 'insidentə cavab ssenarisi'),
+    ('incident_plan', 'insidentə cavab üsulu'), ('risk_owner_role', 'risk sahibi'), ('last_review_date', 'son baxış'),
+])
+V25_RCSA_HEADERS = OrderedDict([
+    ('risk', 'risk id'), ('control', 'nəzarət id'), ('title', 'nəzarət tədbiri'), ('policy_clause', 'siyasət'),
+    ('min_requirements_clause', 'min. tələb'), ('control_type', 'nəzarət tipi'),
+])
+V25_CONTROL_TYPES = (('preventiv', Control.TYPE_PREVENTIVE), ('detektiv', Control.TYPE_DETECTIVE),
+                     ('korrektiv', Control.TYPE_CORRECTIVE), ('kombin', Control.TYPE_COMBINED))
+CONTROL_CODE_RE = re.compile(r'CTRL-\d{3}(\.\d+)?')
+
+
+def _v25_treatment(text):
+    t = _hnorm(text)
+    for key, code in (('qarşı', Risk.TREATMENT_PREVENTION), ('azalt', Risk.TREATMENT_MITIGATION),
+                      ('ötür', Risk.TREATMENT_TRANSFER), ('qəbul', Risk.TREATMENT_ACCEPTANCE)):
+        if _hnorm(key) in t:
+            return code
+    return None
+
+
+def _v25_find_header(ws, headers, required, scan_rows=6):
+    """Başlıq sətrini (1-ci və ya 2-ci ...) tapır: {açar: sütun indeksi (0-dan)}, başlıq sətrinin nömrəsi."""
+    for rn, row in enumerate(ws.iter_rows(min_row=1, max_row=scan_rows, values_only=True), start=1):
+        norm = [_hnorm(v) for v in row]
+        found = {}
+        for key, prefix in headers.items():
+            prefix = _hnorm(prefix)
+            for i, h in enumerate(norm):
+                if h and h.startswith(prefix) and i not in found.values():
+                    found[key] = i
+                    break
+        if all(k in found for k in required):
+            return found, rn
+    return None, None
+
+
+def _to_date(value):
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    text = _clean(value)
+    for fmt in ('%Y-%m-%d', '%d.%m.%Y', '%d/%m/%Y'):
+        try:
+            return datetime.datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _v25_assets(wb):
+    """«Aktivlər və Texnologiyalar» vərəqi: {AKTİV_ID: (ad, dəyər 1-5)}. Dəyər düsturla hesablandığı üçün (MAX(C,I,A)) özümüz çıxarırıq."""
+    out = {}
+    if V25_ASSETS not in wb.sheetnames:
+        return out
+    ws = wb[V25_ASSETS]
+    start = None
+    for rn, row in enumerate(ws.iter_rows(min_row=1, max_row=8, values_only=True), start=1):
+        if row and _hnorm(row[0]) == 'aktiv id':
+            start = rn + 1
+            break
+    if not start:
+        return out
+    for row in ws.iter_rows(min_row=start, values_only=True):
+        code = _clean(row[0]).upper() if row else ''
+        if not code or not code.startswith('AST'):
+            continue
+        cia = [_to_scale(v) for v in row[6:9]]
+        value = _to_scale(row[9]) if len(row) > 9 else None
+        value = value or (max([v for v in cia if v]) if any(cia) else None)
+        out[code] = (_clean(row[1], 255), value)
+    return out
+
+
+def _v25_cert(wb):
+    out = {}
+    if V25_CERT in wb.sheetnames:
+        for row in wb[V25_CERT].iter_rows(min_row=1, values_only=True):
+            code = _clean(row[0]).upper() if row else ''
+            if re.fullmatch(r'TH-\d+', code) and len(row) > 1:
+                out[code] = _clean(row[1], 255)
+    return out
+
+
+def parse_v25(wb, org_id, scope, inventories, seen, controls_by_code, errors):
+    """«Risklər reyestri» və «RCSA» vərəqlərini (v25 formatı) mövcud idxal strukturuna çevirir.
+
+    Qaytarır: (risk_plans, control_plans, link_plans, kod->təyinat xəritəsi). Risk ID (R-001) həm fayldakı «Risklər reyestri»
+    vərəqindən, həm də reyestrdə əvvəl yüklənmiş risklərdən (Risk.code) tapılır - ona görə «RCSA» vərəqi tək də yüklənə bilər.
+    """
+    def err(sheet, row, message):
+        errors.append({'sheet': sheet, 'row': row, 'message': message})
+
+    risk_plans, control_plans, link_plans = [], [], []
+    code_to_designation = {r.code: r.designation for r in Risk.objects.filter(organization_id=org_id).exclude(code='')}
+    method_by_code = {r.code: r.treatment_method for r in Risk.objects.filter(organization_id=org_id).exclude(code='')}
+    file_codes = set()
+
+    if V25_RISKS in wb.sheetnames:
+        ws = wb[V25_RISKS]
+        cols, hdr = _v25_find_header(ws, V25_RISK_HEADERS, ('code', 'designation', 'asset_id', 'probability', 'impact', 'treatment_option'))
+        if not cols:
+            err(V25_RISKS, 1, 'Başlıq sətri tanınmadı (Risk ID, Risk ssenarisi, Aktiv ID, Ehtimal, Təsir, Emal variantı sütunları lazımdır).')
+        else:
+            assets, certs = _v25_assets(wb), _v25_cert(wb)
+            by_name = {i.product_name.casefold(): i for i in inventories.values()}
+            missing_assets = {}
+            for rn, row in enumerate(ws.iter_rows(min_row=hdr + 1, values_only=True), start=hdr + 1):
+                if rn - hdr > MAX_ROWS:
+                    err(V25_RISKS, rn, f'Vərəqdə ən çox {MAX_ROWS} sətir ola bilər.')
+                    break
+                get = lambda k: row[cols[k]] if k in cols and cols[k] < len(row) else None
+                if all(v is None or str(v).strip() == '' for v in row):
+                    continue
+                before = len(errors)
+                code = _clean(get('code'), 20).upper()
+                designation = _clean(get('designation'), 255)
+                if not re.fullmatch(r'R-\d{3,}', code):
+                    err(V25_RISKS, rn, f'«Risk ID» R-001 formatında olmalıdır (daxil edilən: {code or "boş"}).')
+                elif code in file_codes:
+                    err(V25_RISKS, rn, f'Risk ID «{code}» faylda təkrarlanır.')
+                if not designation:
+                    err(V25_RISKS, rn, '«Risk ssenarisi» məcburidir.')
+                elif designation.casefold() in seen:
+                    err(V25_RISKS, rn, f'«{designation[:60]}…» ssenarisi faylda təkrarlanır.')
+                file_codes.add(code)
+                seen.add(designation.casefold())
+                asset_id = _clean(get('asset_id')).upper()
+                asset_name, asset_value = assets.get(asset_id, (_clean(get('asset_name')), None))
+                value = _to_scale(get('asset_value')) or asset_value
+                if value is None:
+                    err(V25_RISKS, rn, f'«Aktivin dəyəri» tapılmadı (Aktiv ID: {asset_id or "boş"}; 1-5 aralığında olmalıdır).')
+                prob, imp = _to_scale(get('probability')), _to_scale(get('impact'))
+                if prob is None:
+                    err(V25_RISKS, rn, f'«Ehtimal» 1-5 aralığında tam ədəd olmalıdır (daxil edilən: {_clean(get("probability")) or "boş"}).')
+                if imp is None:
+                    err(V25_RISKS, rn, f'«Təsir» 1-5 aralığında tam ədəd olmalıdır (daxil edilən: {_clean(get("impact")) or "boş"}).')
+                treatment = _v25_treatment(get('treatment_option'))
+                if not treatment:
+                    err(V25_RISKS, rn, '«Emal variantı» tanınmadı: ' + ', '.join(l for _, l in Risk.TREATMENT_CHOICES) + '.')
+                inv = inventories.get(asset_id) or (by_name.get(asset_name.casefold()) if asset_name else None)
+                if not inv:
+                    missing_assets.setdefault(asset_id or '(boş)', (rn, asset_name))
+                last_review = get('last_review_date')
+                if _clean(last_review) and not _to_date(last_review):
+                    err(V25_RISKS, rn, '«Son baxış tarixi» tanınmadı (GGGG-AA-GG).')
+                if len(errors) == before and inv:
+                    cert_id = _clean(get('cert_id')).upper()
+                    risk_plans.append((rn, dict(
+                        code=code, designation=designation, asset_value=value, probability=prob, impact=imp,
+                        treatment_option=treatment, inventory=inv,
+                        standard_references=_clean(get('framework'), 4000),
+                        domain=_clean(get('domain'), 120), threat=_clean(get('threat'), 4000),
+                        weakness=_clean(get('weakness'), 4000), it_event=_clean(get('it_event'), 4000),
+                        consequence=_clean(get('consequence'), 4000), treatment_method=_clean(get('treatment_method'), 4000),
+                        executor_role=_clean(get('executor_role'), 255), lifecycle_status=_clean(get('lifecycle_status'), 60),
+                        cert_id=cert_id[:10], cert_name=_clean(get('cert_name'), 255) or certs.get(cert_id, ''),
+                        severity=_clean(get('severity'), 40), incident_fact=_clean(get('incident_fact'), 80),
+                        incident_ref='' if _clean(get('incident_ref')) in ('—', '-') else _clean(get('incident_ref'), 100),
+                        incident_playbook=_clean(get('incident_playbook'), 120), incident_plan=_clean(get('incident_plan'), 4000),
+                        risk_owner_role=_clean(get('risk_owner_role'), 255), last_review_date=_to_date(last_review),
+                    )))
+                    code_to_designation[code] = designation
+                    method_by_code[code] = _clean(get('treatment_method'), 4000)
+            for asset_id, (rn, name) in missing_assets.items():
+                err(V25_RISKS, rn, f'Aktiv «{asset_id}»{f" ({name})" if name else ""} inventarda tapılmadı - əvvəlcə inventara əlavə edin '
+                                   '(inventar nömrəsi və ya məhsulun adı fayldakı Aktiv ID / Aktiv adı ilə üst-üstə düşməlidir).')
+
+    if scope == 'all' and V25_RCSA in wb.sheetnames:
+        ws = wb[V25_RCSA]
+        cols, hdr = _v25_find_header(ws, V25_RCSA_HEADERS, ('risk', 'control'))
+        if not cols:
+            err(V25_RCSA, 1, 'Başlıq sətri tanınmadı («Risk ID» və «Nəzarət ID (Control ID)» sütunları lazımdır).')
+        else:
+            seen_titles, seen_codes_local, seen_links = set(), set(), set()
+            for rn, row in enumerate(ws.iter_rows(min_row=hdr + 1, values_only=True), start=hdr + 1):
+                if rn - hdr > MAX_ROWS:
+                    err(V25_RCSA, rn, f'Vərəqdə ən çox {MAX_ROWS} sətir ola bilər.')
+                    break
+                get = lambda k: row[cols[k]] if k in cols and cols[k] < len(row) else None
+                risk_code, ctrl_code = _clean(get('risk'), 20).upper(), _clean(get('control'), 20).upper()
+                if not risk_code and not ctrl_code:
+                    continue
+                before = len(errors)
+                if risk_code not in code_to_designation:
+                    err(V25_RCSA, rn, f'Risk ID «{risk_code or "boş"}» nə «Risklər reyestri» vərəqində, nə də reyestrdə tapılmadı.')
+                if not CONTROL_CODE_RE.fullmatch(ctrl_code):
+                    err(V25_RCSA, rn, f'«Nəzarət ID» CTRL-005 və ya CTRL-005.1 formatında olmalıdır (daxil edilən: {ctrl_code or "boş"}).')
+                ctype_raw = _hnorm(get('control_type'))
+                ctype = next((c for k, c in V25_CONTROL_TYPES if ctype_raw.startswith(k)), None) if 'control_type' in cols else None
+                if ctrl_code not in controls_by_code and ctrl_code not in seen_codes_local and not ctype:
+                    err(V25_RCSA, rn, f'«Nəzarət tipi» tanınmadı (Preventiv, Detektiv, Korrektiv, Kombinə): {_clean(get("control_type")) or "boş"}.')
+                if len(errors) != before:
+                    continue
+                if ctrl_code not in seen_codes_local and ctrl_code not in controls_by_code:
+                    title = _clean(get('title'), 255) or _clean(method_by_code.get(risk_code), 255) or ctrl_code
+                    if title.casefold() in seen_titles or any(c.title.casefold() == title.casefold() for c in controls_by_code.values()):
+                        title = f'{title[:240]} [{ctrl_code}]'
+                    seen_titles.add(title.casefold())
+                    control_plans.append((rn, dict(
+                        code=ctrl_code, title=title, control_type=ctype, automation=Control.AUTO_MANUAL, owner=None,
+                        policy_clause=_clean(get('policy_clause'), 255), min_requirements_clause=_clean(get('min_requirements_clause'), 255),
+                        doc_coverage='', test_methodology='', frequency=Control.FREQ_QUARTERLY,
+                    )))
+                    seen_codes_local.add(ctrl_code)
+                key = (risk_code, ctrl_code)
+                if key not in seen_links:
+                    seen_links.add(key)
+                    link_plans.append((rn, code_to_designation[risk_code], ctrl_code))
+    return risk_plans, control_plans, link_plans
+
 
 class ImportErrors(Exception):
     pass
@@ -320,7 +558,8 @@ def _check_file(upload):
         raise ImportErrors([{'sheet': '', 'row': 0, 'message': 'Excel faylını oxumaq mümkün olmadı.'}])
 
 
-def import_workbook(user, upload, dry_run=True):
+def import_workbook(user, upload, dry_run=True, scope='all'):
+    """scope='all' (RCSA səhifəsi): risklər + nəzarətlər + əlaqələr; scope='risks' (Risk səhifəsi): yalnız risk vərəqləri."""
     org_id = user.organization_id
     if not org_id:
         raise ImportErrors([{'sheet': '', 'row': 0, 'message': 'İstifadəçinin qurumu təyin edilməyib.'}])
@@ -329,10 +568,13 @@ def import_workbook(user, upload, dry_run=True):
 
     rcols = risk_columns()
     risk_rows = _read_sheet(wb, SHEET_RISKS, rcols, errors)
-    control_rows = _read_sheet(wb, SHEET_CONTROLS, CONTROL_COLUMNS, errors)
-    link_rows = _read_sheet(wb, SHEET_LINKS, LINK_COLUMNS, errors)
-    if not any(n in wb.sheetnames for n in (SHEET_RISKS, SHEET_CONTROLS, SHEET_LINKS)):
-        errors.append({'sheet': '', 'row': 0, 'message': 'Faylda «Risklər», «Nəzarətlər» və ya «Risk-Nəzarət» vərəqi tapılmadı - rəsmi şablondan istifadə edin.'})
+    control_rows = _read_sheet(wb, SHEET_CONTROLS, CONTROL_COLUMNS, errors) if scope == 'all' else []
+    link_rows = _read_sheet(wb, SHEET_LINKS, LINK_COLUMNS, errors) if scope == 'all' else []
+    known = (SHEET_RISKS, V25_RISKS) if scope == 'risks' else (SHEET_RISKS, SHEET_CONTROLS, SHEET_LINKS, V25_RISKS, V25_RCSA)
+    if not any(n in wb.sheetnames for n in known):
+        errors.append({'sheet': '', 'row': 0, 'message': (
+            'Faylda «Risklər» və ya «Risklər reyestri» vərəqi tapılmadı.' if scope == 'risks' else
+            'Faylda «Risklər», «Nəzarətlər», «Risk-Nəzarət» (şablon) və ya «Risklər reyestri», «RCSA» (reyestr faylı) vərəqləri tapılmadı.')})
 
     def err(sheet, row, message):
         errors.append({'sheet': sheet, 'row': row, 'message': message})
@@ -421,6 +663,10 @@ def import_workbook(user, upload, dry_run=True):
                 doc_coverage=_clean(rec['doc_coverage'], 255), test_methodology=_clean(rec['test_methodology'], 4000), frequency=freq,
             )))
 
+    v_risks, v_controls, v_links = parse_v25(wb, org_id, scope, inventories, seen, controls_by_code, errors)
+    risk_plans += v_risks
+    control_plans += v_controls
+
     sheet_risks = {f['designation'].casefold() for _, f in risk_plans}
     sheet_codes = {f['code'] for _, f in control_plans if f['code']}
     link_plans, seen_links = [], set()
@@ -444,6 +690,8 @@ def import_workbook(user, upload, dry_run=True):
                 seen_links.add(key)
                 link_plans.append((row, risk_name, code))
 
+    link_plans += v_links
+
     if errors:
         raise ImportErrors(errors[:MAX_ERRORS] if len(errors) <= MAX_ERRORS else errors[:MAX_ERRORS] + [
             {'sheet': '', 'row': 0, 'message': f'Daha {len(errors) - MAX_ERRORS} xəta göstərilmir.'}])
@@ -454,8 +702,9 @@ def import_workbook(user, upload, dry_run=True):
     }
     with transaction.atomic():
         risk_by_name = dict(existing_risks)
+        risk_by_code = {r.code: r for r in existing_risks.values() if r.code}
         for row, f in risk_plans:
-            current = risk_by_name.get(f['designation'].casefold())
+            current = (risk_by_code.get(f.get('code')) if f.get('code') else None) or risk_by_name.get(f['designation'].casefold())
             if current:
                 old = SimpleNamespace(**{k: getattr(current, k) for k in risk_services.TRACKED_FIELDS}, inventory_id=current.inventory_id, inventory=current.inventory)
                 for k, v in f.items():
@@ -464,12 +713,15 @@ def import_workbook(user, upload, dry_run=True):
                 current.save()
                 risk_services.log_updated(old, current, user)
                 services.sync_risk_snapshot(current)
+                risk_by_name[f['designation'].casefold()] = current
                 summary['risks']['updated'] += 1
             else:
                 current = Risk.objects.create(organization_id=org_id, created_by=user, updated_by=user, **f)
                 risk_services.log_created(current, user)
                 risk_by_name[f['designation'].casefold()] = current
                 summary['risks']['created'] += 1
+            if f.get('code'):
+                risk_by_code[f['code']] = current
 
         taken = set(Control.objects.filter(organization_id=org_id).values_list('code', flat=True)) | sheet_codes
         counter = [max([int(m.group(1)) for c in taken if (m := re.match(r'^CTRL-(\d+)', c))] or [0])]

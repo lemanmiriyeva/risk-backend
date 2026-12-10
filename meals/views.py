@@ -24,7 +24,7 @@ def parse_date(value, field='date'):
 def item_dict(i):
     return {
         'id': i.id, 'category': i.category, 'category_display': i.get_category_display(), 'name': i.name,
-        'calories': i.calories, 'is_vegetarian': i.is_vegetarian, 'allergens': i.allergens,
+        'is_vegetarian': i.is_vegetarian,
     }
 
 

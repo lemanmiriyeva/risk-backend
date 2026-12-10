@@ -85,14 +85,12 @@ def build_template():
     guide = wb.active
     guide.title = 'Təlimat'
     ws = wb.create_sheet('Menyu')
-    _header(ws, ['Tarix (GG.AA.İİİİ) *', 'Kateqoriya *', 'Yeməyin adı *', 'Kalori (kkal)', 'Vegetarian', 'Allergenlər', 'Günün qeydi'], [20, 18, 42, 14, 14, 24, 36])
+    _header(ws, ['Tarix (GG.AA.İİİİ) *', 'Kateqoriya *', 'Yeməyin adı *', 'Vegetarian', 'Günün qeydi'], [20, 18, 42, 14, 36])
     dv = DataValidation(type='list', formula1='"' + ','.join(CATEGORY_LABELS) + '"', allow_blank=True, showErrorMessage=True, error='Siyahıdan seçin')
     dv.add('B2:B1000')
     dv2 = DataValidation(type='list', formula1=f'"{YES},{NO}"', allow_blank=True, showErrorMessage=True, error='Bəli və ya Xeyr')
-    dv2.add('E2:E1000')
-    dv3 = DataValidation(type='whole', operator='between', formula1='0', formula2='5000', allow_blank=True, showErrorMessage=True, error='0-5000 arası tam ədəd')
-    dv3.add('D2:D1000')
-    for v in (dv, dv2, dv3):
+    dv2.add('D2:D1000')
+    for v in (dv, dv2):
         ws.add_data_validation(v)
     for col in 'A':
         for r in range(2, 1001):
@@ -106,7 +104,7 @@ def build_template():
         ('4. Fayl əvvəlcə yoxlanılır, xətalar sətir nömrəsi ilə göstərilir. Bir sətirdə belə xəta varsa heç nə yazılmır.', None),
         ('5. Faylda olan tarixlərin menyusu TAMAMİLƏ əvəz olunur (əməkdaşların verdiyi cavablar saxlanılır).', None),
         ('', None), ('Kateqoriyalar: ' + ', '.join(CATEGORY_LABELS), None),
-        (f'Vegetarian: {YES} / {NO}. Kalori: 0-5000. Fayl .xlsx, 2 MB-dan kiçik, ən çox {MAX_ROWS} sətir.', None),
+        (f'Vegetarian: {YES} / {NO}. Fayl .xlsx, 2 MB-dan kiçik, ən çox {MAX_ROWS} sətir.', None),
     ]
     guide.column_dimensions['A'].width = 120
     for i, (text, kind) in enumerate(lines, start=1):
@@ -194,8 +192,8 @@ def import_menus(user, upload, dry_run=True):
         _fail('«Menyu» vərəqi tapılmadı - rəsmi şablondan istifadə edin.')
     ws = wb['Menyu']
     head = [_norm_header(c.value) for c in next(ws.iter_rows(min_row=1, max_row=1))]
-    wanted = {'date': 'Tarix (GG.AA.İİİİ)', 'category': 'Kateqoriya', 'name': 'Yeməyin adı', 'calories': 'Kalori (kkal)',
-              'veg': 'Vegetarian', 'allergens': 'Allergenlər', 'note': 'Günün qeydi'}
+    wanted = {'date': 'Tarix (GG.AA.İİİİ)', 'category': 'Kateqoriya', 'name': 'Yeməyin adı',
+              'veg': 'Vegetarian', 'note': 'Günün qeydi'}
     idx = {k: head.index(_norm_header(v)) for k, v in wanted.items() if _norm_header(v) in head}
     missing = [wanted[k] for k in ('date', 'category', 'name') if k not in idx]
     if missing:
@@ -224,21 +222,11 @@ def import_menus(user, upload, dry_run=True):
         name = _clean(get('name'), 150)
         if not name:
             errors.append({'sheet': 'Menyu', 'row': rn, 'message': '«Yeməyin adı» məcburidir.'})
-        cal_raw = get('calories')
-        cal = None
-        if _clean(cal_raw):
-            try:
-                f = float(str(cal_raw).replace(',', '.'))
-                cal = int(f) if f.is_integer() and 0 <= f <= 5000 else None
-            except ValueError:
-                cal = None
-            if cal is None:
-                errors.append({'sheet': 'Menyu', 'row': rn, 'message': '«Kalori» 0-5000 arası tam ədəd olmalıdır.'})
         veg_raw = _clean(get('veg')).casefold()
         if veg_raw not in ('', YES.casefold(), NO.casefold()):
             errors.append({'sheet': 'Menyu', 'row': rn, 'message': f'«Vegetarian» yalnız {YES} və ya {NO} ola bilər.'})
         if len(errors) == before:
-            plans[d].append(dict(category=cat, name=name, calories=cal, is_vegetarian=veg_raw == YES.casefold(), allergens=_clean(get('allergens'), 120)))
+            plans[d].append(dict(category=cat, name=name, is_vegetarian=veg_raw == YES.casefold()))
             note = _clean(get('note'), 300)
             if note:
                 notes.setdefault(d, note)

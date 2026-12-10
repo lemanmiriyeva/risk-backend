@@ -4,6 +4,7 @@ TRACKED_FIELDS = [
     'designation', 'legal_basis', 'international_framework',
     'asset_value', 'probability', 'impact', 'treatment_option', 'residual_risk',
     'update_frequency', 'incident_notification_notes', 'standard_references',
+    'code', 'domain', 'threat', 'weakness', 'it_event', 'consequence', 'treatment_method', 'executor_role', 'lifecycle_status', 'cert_id', 'cert_name', 'severity', 'incident_fact', 'incident_ref', 'incident_playbook', 'incident_plan', 'risk_owner_role', 'last_review_date',
 ]
 
 FIELD_LABELS = {
@@ -19,6 +20,24 @@ FIELD_LABELS = {
     'incident_notification_notes': 'İnsident bildirişi qeydləri',
     'standard_references': 'Standartlara istinadlar',
     'inventory': 'Əlaqəli inventar',
+    'code': 'Risk ID',
+    'domain': 'Sahə (domen)',
+    'threat': 'Təhdid',
+    'weakness': 'Uyğunsuzluq (zəiflik)',
+    'it_event': 'İT/təhlükəsizlik hadisəsi',
+    'consequence': 'Mümkün fəsad',
+    'treatment_method': 'Emal üsulu / nəzarət',
+    'executor_role': 'İcraçı rol',
+    'lifecycle_status': 'Risk statusu',
+    'cert_id': 'CERT Təhdid ID',
+    'cert_name': 'CERT Təhdid adı',
+    'severity': 'Uyğunsuzluğun ciddiliyi',
+    'incident_fact': 'Riskin reallaşma faktı',
+    'incident_ref': 'İnsident ID',
+    'incident_playbook': 'İnsidentə cavab ssenarisi',
+    'incident_plan': 'İnsidentə cavab üsulu və həlli',
+    'risk_owner_role': 'Risk sahibi (vəzifə)',
+    'last_review_date': 'Son baxış tarixi',
 }
 
 EXPORT_TYPE_LABELS = {

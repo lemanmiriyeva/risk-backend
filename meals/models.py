@@ -58,9 +58,7 @@ class MenuItem(models.Model):
     menu_day = models.ForeignKey(MenuDay, on_delete=models.CASCADE, related_name='items')
     category = models.CharField(max_length=10, choices=CATEGORY_CHOICES, default=CAT_MAIN)
     name = models.CharField(max_length=150, verbose_name='Yeməyin adı')
-    calories = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Kalori (kkal)')
     is_vegetarian = models.BooleanField(default=False, verbose_name='Vegetarian')
-    allergens = models.CharField(max_length=120, blank=True, default='', verbose_name='Allergenlər')
     order = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

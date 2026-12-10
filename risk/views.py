@@ -7,6 +7,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
 
+from django.http import HttpResponse
+from rest_framework.parsers import FormParser, MultiPartParser
+
 from core.permissions import ModuleAccessPermission
 from core.mixins import OrganizationScopedMixin
 from .models import Risk, RiskLog
@@ -53,6 +56,44 @@ class RiskConfigView(APIView):
         return Response({
             'show_international_framework': bool(getattr(settings, 'RISK_SHOW_INTERNATIONAL_FRAMEWORK', False)),
         })
+
+
+class RiskExcelMixin:
+    """Risk səhifəsindən Excel şablonu (yüklə) və doldurulmuş faylın yüklənməsi - yalnız risk vərəqləri işlənir.
+    Eyni fayl RCSA səhifəsindən də yüklənə bilər (orada nəzarətlər və əlaqələr də işlənir)."""
+    permission_classes = [ModuleAccessPermission]
+    module_code = "risk"
+    sub_module_code = "risk_register"
+
+    def _org(self, request):
+        if not request.user.organization_id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('İstifadəçinin qurumu təyin edilməyib.')
+        return request.user.organization_id
+
+
+class RiskExcelTemplateView(RiskExcelMixin, APIView):
+    def get(self, request):
+        from rcsa import excel
+        content = excel.build_template(self._org(request), prefill=request.query_params.get('prefill') in ('1', 'true'), scope='risks')
+        resp = HttpResponse(content, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        resp['Content-Disposition'] = 'attachment; filename="Risk-sablon.xlsx"'
+        resp['X-Content-Type-Options'] = 'nosniff'
+        return resp
+
+
+class RiskExcelImportView(RiskExcelMixin, APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        from rcsa import excel
+        self._org(request)
+        dry_run = str(request.data.get('dry_run', '1')).lower() not in ('0', 'false', 'no')
+        try:
+            summary = excel.import_workbook(request.user, request.FILES.get('file'), dry_run=dry_run, scope='risks')
+        except excel.ImportErrors as exc:
+            return Response({'ok': False, 'dry_run': dry_run, 'errors': exc.args[0]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'ok': True, 'dry_run': dry_run, 'summary': summary, 'errors': []})
 
 
 class RiskViewSet(OrganizationScopedMixin, viewsets.ModelViewSet):

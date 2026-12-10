@@ -49,6 +49,24 @@ class RiskSerializer(serializers.ModelSerializer):
             "update_frequency",
             "incident_notification_notes",
             "standard_references",
+            "code",
+            "domain",
+            "threat",
+            "weakness",
+            "it_event",
+            "consequence",
+            "treatment_method",
+            "executor_role",
+            "lifecycle_status",
+            "cert_id",
+            "cert_name",
+            "severity",
+            "incident_fact",
+            "incident_ref",
+            "incident_playbook",
+            "incident_plan",
+            "risk_owner_role",
+            "last_review_date",
             "inventory",
             "inventory_id",
             "organization",
@@ -58,7 +76,7 @@ class RiskSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = (
-            "risk_degree", "risk_level", "organization", "created_by", "updated_by", "created_at", "updated_at",
+            "code", "risk_degree", "risk_level", "organization", "created_by", "updated_by", "created_at", "updated_at",
         )
 
     def get_fields(self):

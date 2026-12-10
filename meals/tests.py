@@ -39,9 +39,9 @@ def make_user(username, org=None, **extra):
 
 
 ITEMS = [
-    {'category': 'soup', 'name': 'Mərci şorbası', 'calories': 180, 'is_vegetarian': True},
-    {'category': 'main', 'name': 'Toyuq plov', 'calories': 620, 'allergens': 'qlüten'},
-    {'category': 'salad', 'name': 'Mövsüm salatı', 'calories': 90, 'is_vegetarian': True},
+    {'category': 'soup', 'name': 'Mərci şorbası', 'is_vegetarian': True},
+    {'category': 'main', 'name': 'Toyuq plov'},
+    {'category': 'salad', 'name': 'Mövsüm salatı', 'is_vegetarian': True},
 ]
 
 # Çərşənbə axşamı, 2030-05-14 / menyu: çərşənbə 2030-05-15; son cavab vaxtı = 14.05 saat 15:00
@@ -340,14 +340,13 @@ class AdminTests(MealsBase):
 
     def test_put_replaces_items(self):
         with clock(self.eve()):
-            res = self.api(self.admin).put(f'/api/meals/days/{self.day.id}/', {'items': [{'category': 'soup', 'name': 'Xəşil'}, {'category': 'dessert', 'name': 'Paxlava', 'calories': 350}]}, format='json')
+            res = self.api(self.admin).put(f'/api/meals/days/{self.day.id}/', {'items': [{'category': 'soup', 'name': 'Xəşil'}, {'category': 'dessert', 'name': 'Paxlava'}]}, format='json')
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual([i['name'] for i in res.json()['items']], ['Xəşil', 'Paxlava'])
 
     def test_validation(self):
         with clock(self.eve()):
-            bad_items = [[], None, 'x', [{'name': ''}], [{'name': 'a', 'category': 'pizza'}], [{'name': 'a', 'calories': -1}],
-                         [{'name': 'a', 'calories': 5001}], [{'name': 'a', 'calories': 2.5}], [{'name': 'a', 'calories': True}],
+            bad_items = [[], None, 'x', [{'name': ''}], [{'name': 'a', 'category': 'pizza'}],
                          [{'name': 'a' * 151}], [{'name': f'y{i}'} for i in range(31)]]
             for items in bad_items:
                 self.assertEqual(self.create(self.admin, items=items).status_code, 400, str(items)[:40])
@@ -467,13 +466,13 @@ class ExcelTests(MealsBase):
         wb = load_workbook(io.BytesIO(res.content))
         self.assertEqual(wb.sheetnames, ['Təlimat', 'Menyu'])
         self.assertEqual([c.value for c in wb['Menyu'][1]][:3], ['Tarix (GG.AA.İİİİ) *', 'Kateqoriya *', 'Yeməyin adı *'])
-        self.assertEqual({dv.type for dv in wb['Menyu'].data_validations.dataValidation}, {'list', 'whole'})
+        self.assertEqual({dv.type for dv in wb['Menyu'].data_validations.dataValidation}, {'list'})
 
     def rows_ok(self):
-        return [['20.05.2030', 'Şorba', 'Mərci şorbası', 180, 'Bəli', None, 'Bayram menyusu'],
-                ['20.05.2030', 'Əsas yemək', 'Toyuq plov', 620, 'Xeyr', 'qlüten', None],
-                [dt.datetime(2030, 5, 21), 'Salat', 'Mövsüm salatı', None, None, None, None],
-                ['2030-05-15', 'Desert', 'Paxlava', 350, 'Xeyr', 'qoz', None]]
+        return [['20.05.2030', 'Şorba', 'Mərci şorbası', 'Bəli', 'Bayram menyusu'],
+                ['20.05.2030', 'Əsas yemək', 'Toyuq plov', 'Xeyr', None],
+                [dt.datetime(2030, 5, 21), 'Salat', 'Mövsüm salatı', None, None],
+                ['2030-05-15', 'Desert', 'Paxlava', 'Xeyr', None]]
 
     def test_dry_run_saves_nothing(self):
         res = self.post_import(workbook_with(self.rows_ok()))
@@ -489,8 +488,8 @@ class ExcelTests(MealsBase):
         self.assertEqual(res.status_code, 200, res.content)
         d20 = MenuDay.objects.get(organization=self.org, date=dt.date(2030, 5, 20))
         self.assertEqual(d20.note, 'Bayram menyusu')
-        self.assertEqual([(i.category, i.name, i.calories, i.is_vegetarian, i.allergens) for i in d20.items.all()],
-                         [('soup', 'Mərci şorbası', 180, True, ''), ('main', 'Toyuq plov', 620, False, 'qlüten')])
+        self.assertEqual([(i.category, i.name, i.is_vegetarian) for i in d20.items.all()],
+                         [('soup', 'Mərci şorbası', True), ('main', 'Toyuq plov', False)])
         self.assertTrue(MenuDay.objects.filter(organization=self.org, date=dt.date(2030, 5, 21)).exists())
         self.day.refresh_from_db()
         self.assertEqual(list(self.day.items.values_list('name', flat=True)), ['Paxlava'])
@@ -498,18 +497,16 @@ class ExcelTests(MealsBase):
 
     def test_row_validation_and_all_or_nothing(self):
         rows = self.rows_ok() + [
-            ['01.01.2020', 'Şorba', 'Keçmiş', None, None, None, None],        # keçmiş
-            ['bilinmir', 'Şorba', 'Tarix', None, None, None, None],           # tarix
-            ['22.05.2030', 'Pizza', 'Kateqoriya', None, None, None, None],    # kateqoriya
-            ['22.05.2030', 'Şorba', '', None, None, None, None],              # ad
-            ['22.05.2030', 'Şorba', 'Kalori', 9999, None, None, None],        # kalori
-            ['22.05.2030', 'Şorba', 'Kalori2', 'çox', None, None, None],
-            ['22.05.2030', 'Şorba', 'Veg', None, 'bəlkə', None, None],        # vegetarian
+            ['01.01.2020', 'Şorba', 'Keçmiş', None, None, None],        # keçmiş
+            ['bilinmir', 'Şorba', 'Tarix', None, None, None],           # tarix
+            ['22.05.2030', 'Pizza', 'Kateqoriya', None, None, None],    # kateqoriya
+            ['22.05.2030', 'Şorba', '', None, None, None],              # ad
+            ['22.05.2030', 'Şorba', 'Veg', 'bəlkə', None],                     # vegetarian
         ]
         res = self.post_import(workbook_with(rows), dry=False)
         self.assertEqual(res.status_code, 400)
         errs = res.json()['errors']
-        self.assertEqual({e['row'] for e in errs}, set(range(6, 13)))
+        self.assertEqual({e['row'] for e in errs}, set(range(6, 11)))
         self.assertEqual(MenuDay.objects.filter(organization=self.org).count(), 1)
 
     def test_file_level_checks(self):
@@ -525,7 +522,7 @@ class ExcelTests(MealsBase):
         self.assertIn('başlıqları', self.post_import(workbook_with([['x']], headers=['Yanlış'])).json()['errors'][0]['message'])
 
     def test_too_many_items_per_day(self):
-        rows = [['25.05.2030', 'Əsas yemək', f'Yemək {i}', None, None, None, None] for i in range(31)]
+        rows = [['25.05.2030', 'Əsas yemək', f'Yemək {i}', None, None] for i in range(31)]
         res = self.post_import(workbook_with(rows))
         self.assertEqual(res.status_code, 400)
         self.assertIn('30', res.json()['errors'][0]['message'])

@@ -228,7 +228,7 @@ class ImportTests(ExcelBase):
         from openpyxl import Workbook
         empty = Workbook()
         empty.active.title = 'Digər'
-        self.assertIn('vərəqi tapılmadı', self.errors_of(empty)[0]['message'])
+        self.assertIn('vərəqləri tapılmadı', self.errors_of(empty)[0]['message'])
 
     def test_file_level_checks(self):
         api = self.api(self.validator)

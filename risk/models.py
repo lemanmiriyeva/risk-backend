@@ -54,6 +54,26 @@ class Risk(models.Model):
     incident_notification_notes = models.TextField(blank=True, default='', verbose_name="İnsident bildirişi qeydləri")
     standard_references = models.TextField(blank=True, default='', verbose_name="Standartlara istinadlar")
 
+    # --- Excel reyestrindən (NK №411 / RCSA v25) gələn əlavə sahələr; hamısı ixtiyaridir ---
+    code = models.CharField(max_length=20, blank=True, default='', db_index=True, verbose_name="Risk ID")
+    domain = models.CharField(max_length=120, blank=True, default='', verbose_name="Sahə (domen)")
+    threat = models.TextField(blank=True, default='', verbose_name="Təhdid")
+    weakness = models.TextField(blank=True, default='', verbose_name="Uyğunsuzluq (zəiflik)")
+    it_event = models.TextField(blank=True, default='', verbose_name="İT/təhlükəsizlik hadisəsi")
+    consequence = models.TextField(blank=True, default='', verbose_name="Mümkün fəsad")
+    treatment_method = models.TextField(blank=True, default='', verbose_name="Emal üsulu / nəzarət")
+    executor_role = models.CharField(max_length=255, blank=True, default='', verbose_name="İcraçı rol")
+    lifecycle_status = models.CharField(max_length=60, blank=True, default='', verbose_name="Risk statusu")
+    cert_id = models.CharField(max_length=10, blank=True, default='', verbose_name="CERT Təhdid ID")
+    cert_name = models.CharField(max_length=255, blank=True, default='', verbose_name="CERT Təhdid adı")
+    severity = models.CharField(max_length=40, blank=True, default='', verbose_name="Uyğunsuzluğun ciddiliyi")
+    incident_fact = models.CharField(max_length=80, blank=True, default='', verbose_name="Riskin reallaşma faktı")
+    incident_ref = models.CharField(max_length=100, blank=True, default='', verbose_name="İnsident ID")
+    incident_playbook = models.CharField(max_length=120, blank=True, default='', verbose_name="İnsidentə cavab ssenarisi")
+    incident_plan = models.TextField(blank=True, default='', verbose_name="İnsidentə cavab üsulu və həlli")
+    risk_owner_role = models.CharField(max_length=255, blank=True, default='', verbose_name="Risk sahibi (vəzifə)")
+    last_review_date = models.DateField(null=True, blank=True, verbose_name="Son baxış tarixi")
+
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='created_risks', verbose_name="Riski yaradan"
