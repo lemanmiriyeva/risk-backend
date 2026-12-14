@@ -28,7 +28,7 @@ def get_user_modules(user):
         return Module.objects.all()
 
     return _hide_admin_only(
-        _get_user_modules_unfiltered(user).exclude(code__in=SUPERUSER_ONLY_MODULE_CODES), user)
+        _get_user_modules_unfiltered(user).exclude(code__in=SUPERUSER_ONLY_MODULE_CODES).exclude(is_hidden=True), user)
 
 
 def _get_user_modules_unfiltered(user):

@@ -39,6 +39,7 @@ class ModuleSerializer(ModelSerializer):
             'description',
             'url_endpoint',
             'image',
+            'is_hidden',
             'sub_modules',
         ]
 

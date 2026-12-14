@@ -105,6 +105,7 @@ class ModuleOrganizationAccessView(APIView):
                 "description": module.description,
                 "organization_ids": module_org_ids,
                 "is_public": module.is_public,
+                "is_hidden": module.is_hidden,
                 "sub_modules": sub_modules_data,
             })
 
@@ -129,6 +130,16 @@ class ModuleOrganizationAccessView(APIView):
             module.save(update_fields=["is_public"])
             logger.info(f"{request.user} - {module} modulunu 'hər kəsə açıq' = {grant} olaraq dəyişdi")
             return Response({"is_public": grant}, status=HTTP_200_OK)
+
+        # "module_hidden" - test rejimindəki modulu hamıdan (superuser istisna) gizlədir/geri qaytarır.
+        if target == "module_hidden":
+            module = Module.objects.filter(id=obj_id).first() if obj_id else None
+            if not module:
+                return Response({"detail": MODULE_DOES_NOT_EXIST}, status=HTTP_404_NOT_FOUND)
+            module.is_hidden = grant
+            module.save(update_fields=["is_hidden"])
+            logger.info(f"{request.user} - {module} modulunu 'gizlədilib' = {grant} olaraq dəyişdi")
+            return Response({"is_hidden": grant}, status=HTTP_200_OK)
 
         # "sub_module_restricted" - açıq modulun alt modulunu "məhdud" edir:
         # əsas modul hamıya açıq olsa belə, bu alt modula yalnız icazəlilər girir.

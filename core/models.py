@@ -59,6 +59,14 @@ class Module(TimestampsModel):
         ),
     )
 
+    is_hidden = models.BooleanField(
+        default=False, verbose_name="Gizlədilib",
+        help_text=(
+            "Test rejimindəki modulları gizlətmək üçün: aktiv olarsa modul menyuda, ana səhifədə və "
+            "girişdə yalnız superuser üçün qalır, digər istifadəçilərə (icazəsi olsa belə) görünmür və açılmır."
+        ),
+    )
+
     def __str__(self):
         return self.title
 
@@ -86,6 +94,8 @@ class Module(TimestampsModel):
             return False
         if user.is_superuser:
             return True
+        if self.is_hidden:
+            return False
         if self.is_public:
             return True
         if getattr(user, "is_org_admin", False):
@@ -164,6 +174,8 @@ class SubModule(TimestampsModel):
 
     def has_permission(self, user):
         if not user or not user.is_authenticated:
+            return False
+        if self.module.is_hidden and not user.is_superuser:
             return False
         # Modul "hər kəsə açıq" (is_public) olaraq işarələnibsə, əsas modulla
         # birlikdə alt modulları da avtomatik hər kəsə açıq olur - "məhdud"
